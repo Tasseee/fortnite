@@ -1,34 +1,35 @@
-# Island Rush
+# BoostCore 0.4.0
 
-Ein 3D-First-Person-Inselspiel mit Bot-Tag, Sammelaufgaben und Bausystem.
+A client-side Fabric mod for Minecraft 1.21.11 focused on FPS visibility and practical video/performance settings.
 
-## Starten
-1. Repository als ZIP herunterladen und entpacken.
-2. `index.html` in Chrome, Edge oder Firefox öffnen.
-3. Für die 3D-Bibliothek wird eine Internetverbindung benötigt.
+## Controls
+- `O` — open the BoostCore menu
+- `F8` — toggle the FPS HUD
 
-Falls der Browser lokale HTML-Dateien einschränkt, die Datei über einen lokalen Webserver starten. GitHub Pages kann das Projekt ebenfalls hosten.
+## Features
+- Compact dark BoostCore settings screen.
+- FPS HUD with sampled FPS and average frame time.
+- FPS limit presets: 60 / 120 / 240 / unlimited.
+- Graphics controls for particles, clouds, ambient occlusion, entity shadows and vignette.
+- View distance and simulation distance controls.
+- Balanced and Max-FPS presets.
+- All changes use Minecraft's client video options and are saved through the normal options file.
 
-## Steuerung
-- **W, A, S, D**: bewegen
-- **Maus**: umsehen
-- **Leertaste**: springen
-- **Shift**: sprinten
-- **Klick oder E**: nahen Bot abklatschen, Kiste öffnen oder Loot sammeln
-- **C**: im Busch verstecken / Versteck verlassen
-- **B**: Bau-Modus
-- **1 / 2 / 3 / 4**: Wand / Rampe / Boden / Turm
-- **ESC**: Pause
+## Compatibility
+- Minecraft Java Edition 1.21.11
+- Fabric Loader
+- Java 21
 
-Wenn Pointer Lock nicht verfügbar ist, linke Maustaste gedrückt halten und Maus ziehen. Auf Touch-Geräten: linker Kreis zum Laufen, rechter Kreis zum Umsehen.
+## Build
+The GitHub Actions workflow builds the remapped mod JAR on every push to `main` and on manual workflow dispatch. Download the JAR from the workflow run's **Artifacts** section.
 
-## Spielinhalte
-- Höhenmodelliertes Inselgelände mit Wald, Schneegebiet, Wüste und Siedlung
-- Dynamische Wolken, Vögel, leichte Wasserwellen und Grasdetails
-- First-Person-Kamera mit Sprint-FOV und Laufbewegung
-- Animierte Bot-Rivalen mit Patrouillen- und Ausweichverhalten
-- Loot-Kisten, geformte Power-ups und Baumaterial
-- Vier Bauteile, Busch-Verstecke, Minimap und schrumpfende Zone
-- Bestleistung wird lokal im Browser gespeichert
+Locally, with Java 21 and Gradle 9.2.1 or newer:
 
-Das Spiel ist ein friedliches Tag- und Sammelspiel ohne Waffenmechanik.
+```sh
+gradle build
+```
+
+The remapped JAR is written to `build/libs/`.
+
+## Scope
+BoostCore currently focuses on client-side FPS and graphics controls. It does not change server-side game rules, hit registration, or network behaviour.
