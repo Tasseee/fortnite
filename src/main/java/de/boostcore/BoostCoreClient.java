@@ -16,6 +16,8 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.Locale;
+
 public final class BoostCoreClient implements ClientModInitializer {
     private static final String MOD_ID = "boostcore";
     private static boolean showFps = true;
@@ -43,7 +45,8 @@ public final class BoostCoreClient implements ClientModInitializer {
             while (toggleHudKey.wasPressed()) {
                 showFps = !showFps;
                 if (client.player != null) {
-                    client.player.sendMessage(Text.literal("BoostCore FPS HUD: " + (showFps ? "ON" : "OFF"), true);
+                    client.player.sendMessage(
+                            Text.literal("BoostCore FPS HUD: " + (showFps ? "ON" : "OFF")), true);
                 }
             }
         });
@@ -53,9 +56,10 @@ public final class BoostCoreClient implements ClientModInitializer {
             updateFpsSample();
             if (!showFps || client.player == null) return;
 
-            String label = "BOOSTCORE  " + currentFps + " FPS  |  " + String.format(java.util.Locale.ROOT, "%.1f", frameTimeMs) + " ms";
+            String label = "BOOSTCORE  " + currentFps + " FPS  |  "
+                    + String.format(Locale.ROOT, "%.1f", frameTimeMs) + " ms";
             int textWidth = client.textRenderer.getWidth(label);
-            int color = currentFps >= 90 ? 0xFF75D7A2 : currentFps >= 45 ? 0FFFFD27A : 0xFFFF8B8B;
+            int color = currentFps >= 90 ? 0xFF75D7A2 : currentFps >= 45 ? 0xFFFFD27A : 0xFFFF8B8B;
             context.fill(8, 8, textWidth + 26, 29, 0xD9141E2C);
             context.fill(8, 8, 11, 29, 0xFF55B8FF);
             context.drawText(client.textRenderer, Text.literal(label), 17, 15, color, true);
@@ -75,35 +79,28 @@ public final class BoostCoreClient implements ClientModInitializer {
     }
 
     private static void saveOptions() {
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client != null) client.options.write();
+        MinecraftClient.getInstance().options.write();
     }
 
-    private static void balancedPreset() {
-        MinecraftClient client = MinecraftClient.getInstance();
-        var options = client.options;
+    private static void applyBalanced() {
+        var options = MinecraftClient.getInstance().options;
         options.getParticles().setValue(ParticlesMode.DECREASED);
         options.getCloudRenderMode().setValue(CloudRenderMode.FAST);
         options.getAo().setValue(false);
         options.getEntityShadows().setValue(false);
-        options.getWeatherRadius().setValue(Math.min(options.getWeatherRadius().getValue(), 8));
-        options.getEntityDistanceScaling().setValue(Math.min(options.getEntityDistanceScaling().getValue(), 0.75));
         options.getViewDistance().setValue(Math.min(options.getViewDistance().getValue(), 12));
         options.getSimulationDistance().setValue(Math.min(options.getSimulationDistance().getValue(), 8));
         options.getMaxFps().setValue(120);
         options.write();
     }
 
-    private static void maxFpsPreset() {
-        MinecraftClient client = MinecraftClient.getInstance();
-        var options = client.options;
+    private static void applyMaxFps() {
+        var options = MinecraftClient.getInstance().options;
         options.getParticles().setValue(ParticlesMode.MINIMAL);
         options.getCloudRenderMode().setValue(CloudRenderMode.OFF);
         options.getAo().setValue(false);
         options.getEntityShadows().setValue(false);
         options.getVignette().setValue(false);
-        options.getWeatherRadius().setValue(Math.min(options.getWeatherRadius().getValue(), 4));
-        options.getEntityDistanceScaling().setValue(Math.min(options.getEntityDistanceScaling().getValue(), 0.5));
         options.getViewDistance().setValue(Math.min(options.getViewDistance().getValue(), 8));
         options.getSimulationDistance().setValue(Math.min(options.getSimulationDistance().getValue(), 5));
         options.getMaxFps().setValue(260);
@@ -122,13 +119,12 @@ public final class BoostCoreClient implements ClientModInitializer {
             int panelWidth = Math.min(540, width - 24);
             int x = (width - panelWidth) / 2;
             int y = Math.max(12, (height - 330) / 2);
-            int gap = 10;
-            int buttonWidth = (panelWidth - 50 - gap) / 2;
+            int buttonWidth = (panelWidth - 60) / 2;
             int left = x + 20;
-            int right = left + buttonWidth + gap;
+            int right = left + buttonWidth + 20;
             int top = y + 100;
 
-            add(left, top, buttonWidth, "FPS HUD  " + (showFps ? "ON" : "OFF"), () -> {
+            add(left, top, buttonWidth, "FPS HUD  " + onOff(showFps), () -> {
                 showFps = !showFps;
                 refresh();
             });
@@ -138,14 +134,16 @@ public final class BoostCoreClient implements ClientModInitializer {
             });
 
             add(left, top + 44, buttonWidth, "PARTICLES  " + particlesLabel(), () -> {
-                var value = client.options.getParticles().getValue();
-                client.options.getParticles().setValue(value == ParticlesMode.MINIMAL ? ParticlesMode.ALL : ParticlesMode.MINIMAL);
+                var old = client.options.getParticles().getValue();
+                client.options.getParticles().setValue(old == ParticlesMode.MINIMAL
+                        ? ParticlesMode.ALL : ParticlesMode.MINIMAL);
                 saveOptions();
                 refresh();
             });
-            add(right, top + 44, buttonWidth, "CLOUDS  " + (client.options.getCloudRenderMode().getValue() == CloudRenderMode.OFF ? "OFF" : "ON"), () -> {
-                boolean off = client.options.getCloudRenderMode().getValue() != CloudRenderMode.OFF;
-                client.options.getCloudRenderMode().setValue(off ? CloudRenderMode.OFF : CloudRenderMode.FANCY);
+            add(right, top + 44, buttonWidth, "CLOUDS  " + onOff(
+                    client.options.getCloudRenderMode().getValue() != CloudRenderMode.OFF), () -> {
+                boolean turnOff = client.options.getCloudRenderMode().getValue() != CloudRenderMode.OFF;
+                client.options.getCloudRenderMode().setValue(turnOff ? CloudRenderMode.OFF : CloudRenderMode.FANCY);
                 saveOptions();
                 refresh();
             });
@@ -175,15 +173,14 @@ public final class BoostCoreClient implements ClientModInitializer {
             });
 
             add(left, top + 176, buttonWidth, "BALANCED PROFILE", () -> {
-                balancedPreset();
+                applyBalanced();
                 refresh();
             });
             add(right, top + 176, buttonWidth, "MAX FPS PROFILE", () -> {
-                maxFpsPreset();
+                applyMaxFps();
                 refresh();
             });
-
-            add(x + 20, top + 230, panelWidth - 40, "CLOSE", () -> close());
+            add(x + 20, top + 230, panelWidth - 40, "CLOSE", this::close);
         }
 
         private void add(int x, int y, int w, String label, Runnable action) {
@@ -208,11 +205,12 @@ public final class BoostCoreClient implements ClientModInitializer {
         }
 
         private static String particlesLabel() {
-            return MinecraftClient.getInstance().options.getParticles().getValue() == ParticlesMode.MINIMAL ? "MINIMAL" : "FULL";
+            return MinecraftClient.getInstance().options.getParticles().getValue() == ParticlesMode.MINIMAL
+                    ? "MINIMAL" : "STANDARD";
         }
 
-        private static String onOff(boolean value) {
-            return value ? "ON" : "OFF";
+        private static String onOff(boolean enabled) {
+            return enabled ? "ON" : "OFF";
         }
 
         @Override
@@ -236,7 +234,8 @@ public final class BoostCoreClient implements ClientModInitializer {
 
             context.drawText(textRenderer, Text.literal("BOOSTCORE"), x + 20, y + 20, 0xFFF0F5FC, false);
             context.drawText(textRenderer, Text.literal("FPS / VIDEO PERFORMANCE"), x + 20, y + 40, 0xFF9BAAC0, false);
-            context.drawText(textRenderer, Text.literal(currentFps + " FPS  •  " + String.format(java.util.Locale.ROOT, "%.1f", frameTimeMs) + " ms/frame"),
+            context.drawText(textRenderer,
+                    Text.literal(currentFps + " FPS  •  " + String.format(Locale.ROOT, "%.1f", frameTimeMs) + " ms/frame"),
                     x + 20, y + 67, 0xFF77D7A5, false);
             super.render(context, mouseX, mouseY, delta);
         }
