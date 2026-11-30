@@ -3,13 +3,16 @@
   "id": "boostcore",
   "version": "${version}",
   "name": "BoostCore",
-  "description": "Client-side FPS HUD and video performance controls.",
+  "description": "Client-side FPS controls and item visual performance modules.",
   "authors": ["Tasseee"],
   "license": "MIT",
   "environment": "client",
   "entrypoints": {
     "client": ["de.boostcore.BoostCoreClient"]
   },
+  "mixins": [
+    "boostcore.mixins.json"
+  ],
   "depends": {
     "fabricloader": ">=0.19.0",
     "minecraft": "~1.21.11",

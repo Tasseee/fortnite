@@ -31,6 +31,8 @@ public final class BoostCoreClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        BoostCoreItemSettings.load();
+
         openMenuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.boostcore.open_menu", InputUtil.Type.KEYSYM,
                 GLFW.GLFW_KEY_O, KeyBinding.Category.MISC));
@@ -40,7 +42,7 @@ public final class BoostCoreClient implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (openMenuKey.wasPressed()) {
-                if (client.currentScreen == null) client.setScreen(new Dashboard());
+                if (client.currentScreen == null) client.setScreen(new Dashboard(Tab.FPS));
             }
             while (toggleHudKey.wasPressed()) {
                 showFps = !showFps;
@@ -107,23 +109,39 @@ public final class BoostCoreClient implements ClientModInitializer {
         options.write();
     }
 
+    private enum Tab { FPS, ITEMS }
+
     private static final class Dashboard extends Screen {
+        private final Tab tab;
         private int ticks;
 
-        private Dashboard() {
+        private Dashboard(Tab tab) {
             super(Text.literal("BoostCore"));
+            this.tab = tab;
         }
 
         @Override
         protected void init() {
             int panelWidth = Math.min(540, width - 24);
+            int panelHeight = tab == Tab.ITEMS ? 490 : 390;
             int x = (width - panelWidth) / 2;
-            int y = Math.max(12, (height - 330) / 2);
+            int y = Math.max(8, (height - panelHeight) / 2);
             int buttonWidth = (panelWidth - 60) / 2;
             int left = x + 20;
             int right = left + buttonWidth + 20;
-            int top = y + 100;
 
+            add(left, y + 67, buttonWidth, "FPS / VIDEO", () -> client.setScreen(new Dashboard(Tab.FPS)));
+            add(right, y + 67, buttonWidth, "ITEM VISUALS", () -> client.setScreen(new Dashboard(Tab.ITEMS)));
+
+            if (tab == Tab.FPS) {
+                initFpsTab(x, y, panelWidth, buttonWidth, left, right);
+            } else {
+                initItemsTab(x, y, panelWidth, buttonWidth, left, right);
+            }
+        }
+
+        private void initFpsTab(int x, int y, int panelWidth, int buttonWidth, int left, int right) {
+            int top = y + 112;
             add(left, top, buttonWidth, "FPS HUD  " + onOff(showFps), () -> {
                 showFps = !showFps;
                 refresh();
@@ -180,7 +198,48 @@ public final class BoostCoreClient implements ClientModInitializer {
                 applyMaxFps();
                 refresh();
             });
-            add(x + 20, top + 230, panelWidth - 40, "CLOSE", this::close);
+            add(x + 20, top + 222, panelWidth - 40, "CLOSE", this::close);
+        }
+
+        private void initItemsTab(int x, int y, int panelWidth, int buttonWidth, int left, int right) {
+            int top = y + 112;
+
+            add(left, top, buttonWidth, moduleLabel(BoostCoreItemSettings.Module.PEARL, "PEARL"), () -> toggle(BoostCoreItemSettings.Module.PEARL));
+            add(right, top, buttonWidth, moduleLabel(BoostCoreItemSettings.Module.WINDCHARGE, "WINDCHARGE"), () -> toggle(BoostCoreItemSettings.Module.WINDCHARGE));
+            add(left, top + 42, buttonWidth, moduleLabel(BoostCoreItemSettings.Module.COBWEB, "COBWEB"), () -> toggle(BoostCoreItemSettings.Module.COBWEB));
+            add(right, top + 42, buttonWidth, moduleLabel(BoostCoreItemSettings.Module.EAT, "EAT / FOOD"), () -> toggle(BoostCoreItemSettings.Module.EAT));
+            add(left, top + 84, buttonWidth, moduleLabel(BoostCoreItemSettings.Module.GOLDEN_APPLE, "GOLDEN APPLE"), () -> toggle(BoostCoreItemSettings.Module.GOLDEN_APPLE));
+            add(right, top + 84, buttonWidth, "TOTEM POP  " + onOff(BoostCoreItemSettings.isTotemPopEnabled()),
+                    () -> {
+                        BoostCoreItemSettings.toggleTotemPop();
+                        refresh();
+                    });
+
+            add(left, top + 138, buttonWidth, "AMBIENT PARTICLES  -" +
+                    BoostCoreItemSettings.getAmbientReductionPercent() + "%", () -> {
+                BoostCoreItemSettings.cycleAmbientReductionPercent();
+                refresh();
+            });
+            add(right, top + 138, buttonWidth, "TOTEM PARTICLES  " +
+                    BoostCoreItemSettings.getTotemParticlePercent() + "%", () -> {
+                BoostCoreItemSettings.cycleTotemParticlePercent();
+                refresh();
+            });
+            add(left, top + 180, panelWidth - 40, "TOTEM PARTICLE SIZE  " +
+                    BoostCoreItemSettings.getTotemSizePercent() + "%", () -> {
+                BoostCoreItemSettings.cycleTotemSizePercent();
+                refresh();
+            });
+            add(x + 20, top + 222, panelWidth - 40, "CLOSE", this::close);
+        }
+
+        private void toggle(BoostCoreItemSettings.Module module) {
+            BoostCoreItemSettings.setEnabled(module, !BoostCoreItemSettings.isEnabled(module));
+            refresh();
+        }
+
+        private String moduleLabel(BoostCoreItemSettings.Module module, String name) {
+            return name + "  " + onOff(BoostCoreItemSettings.isEnabled(module));
         }
 
         private void add(int x, int y, int w, String label, Runnable action) {
@@ -189,7 +248,7 @@ public final class BoostCoreClient implements ClientModInitializer {
         }
 
         private void refresh() {
-            if (client != null) client.setScreen(new Dashboard());
+            if (client != null) client.setScreen(new Dashboard(tab));
         }
 
         private void cycleFpsLimit() {
@@ -222,7 +281,7 @@ public final class BoostCoreClient implements ClientModInitializer {
         public void render(DrawContext context, int mouseX, int mouseY, float delta) {
             renderBackground(context, mouseX, mouseY, delta);
             int panelWidth = Math.min(540, width - 24);
-            int panelHeight = 370;
+            int panelHeight = tab == Tab.ITEMS ? 490 : 390;
             int x = (width - panelWidth) / 2;
             int y = Math.max(8, (height - panelHeight) / 2);
 
@@ -233,10 +292,21 @@ public final class BoostCoreClient implements ClientModInitializer {
             context.fill(x, y, x + panelWidth, y + 3, (pulse << 24) | 0x0055B8FF);
 
             context.drawText(textRenderer, Text.literal("BOOSTCORE"), x + 20, y + 20, 0xFFF0F5FC, false);
-            context.drawText(textRenderer, Text.literal("FPS / VIDEO PERFORMANCE"), x + 20, y + 40, 0xFF9BAAC0, false);
             context.drawText(textRenderer,
-                    Text.literal(currentFps + " FPS  •  " + String.format(Locale.ROOT, "%.1f", frameTimeMs) + " ms/frame"),
-                    x + 20, y + 67, 0xFF77D7A5, false);
+                    Text.literal(tab == Tab.FPS ? "FPS / VIDEO PERFORMANCE" : "ITEM VISUAL OPTIMIZERS"),
+                    x + 20, y + 40, 0xFF9BAAC0, false);
+
+            if (tab == Tab.FPS) {
+                context.drawText(textRenderer,
+                        Text.literal(currentFps + " FPS  •  " +
+                                String.format(Locale.ROOT, "%.1f", frameTimeMs) + " ms/frame"),
+                        x + 20, y + 88, 0xFF77D7A5, false);
+            } else {
+                context.drawText(textRenderer, Text.literal("Client-only particle and visual controls"),
+                        x + 20, y + 88, 0xFF77D7A5, false);
+                context.drawText(textRenderer, Text.literal("No faster item use, server timing or hit changes."),
+                        x + 20, y + panelHeight - 28, 0xFF9BAAC0, false);
+            }
             super.render(context, mouseX, mouseY, delta);
         }
 
