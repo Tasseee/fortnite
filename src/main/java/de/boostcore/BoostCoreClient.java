@@ -66,7 +66,39 @@ public final class BoostCoreClient implements ClientModInitializer {
             context.fill(8, 8, textWidth + 26, 29, 0xD9141E2C);
             context.fill(8, 8, 11, 29, 0xFF55B8FF);
             context.drawText(client.textRenderer, Text.literal(label), 17, 15, color, true);
+
+            String foodStatus = foodStatusLabel();
+            if (foodStatus != null) {
+                int foodWidth = client.textRenderer.getWidth(foodStatus);
+                context.fill(8, 33, foodWidth + 26, 54, 0xD9141E2C);
+                context.fill(8, 33, 11, 54, 0xFFFFC45C);
+                context.drawText(client.textRenderer, Text.literal(foodStatus), 17, 40, 0xFFFFE2A3, true);
+            }
         });
+    }
+
+    private static String foodStatusLabel() {
+        if (!BoostCoreItemSettings.isFoodStatusHudEnabled()) return null;
+
+        if (BoostCoreItemSettings.isUsingGoldenApple()
+                && BoostCoreItemSettings.isEnabled(BoostCoreItemSettings.Module.GOLDEN_APPLE)) {
+            return "GAP EATING  " + String.format(Locale.ROOT, "%.1f", 
+                    BoostCoreItemSettings.getActiveFoodUseTicks() / 20.0) + "s";
+        }
+        if (BoostCoreItemSettings.isUsingFood()
+                && BoostCoreItemSettings.isEnabled(BoostCoreItemSettings.Module.EAT)) {
+            return "FOOD EATING  " + String.format(Locale.ROOT, "%.1f",
+                    BoostCoreItemSettings.getActiveFoodUseTicks() / 20.0) + "s";
+        }
+        if (BoostCoreItemSettings.isHoldingGoldenApple()
+                && BoostCoreItemSettings.isEnabled(BoostCoreItemSettings.Module.GOLDEN_APPLE)) {
+            return "GAP READY";
+        }
+        if (BoostCoreItemSettings.isHoldingFood()
+                && BoostCoreItemSettings.isEnabled(BoostCoreItemSettings.Module.EAT)) {
+            return "FOOD READY";
+        }
+        return null;
     }
 
     private static String pingLabel(MinecraftClient client) {
@@ -150,7 +182,7 @@ public final class BoostCoreClient implements ClientModInitializer {
         @Override
         protected void init() {
             int panelWidth = Math.min(560, width - 24);
-            int panelHeight = tab == Tab.ITEMS ? 478 : 430;
+            int panelHeight = tab == Tab.ITEMS ? 520 : 430;
             int x = (width - panelWidth) / 2;
             int y = Math.max(8, (height - panelHeight) / 2);
             int buttonWidth = (panelWidth - 60) / 2;
@@ -280,7 +312,12 @@ public final class BoostCoreClient implements ClientModInitializer {
                         BoostCoreItemSettings.cycleTotemSizePercent();
                         refresh();
                     });
-            add(x + 20, settingsTop + 72, panelWidth - 40, "CLOSE", this::close);
+            add(left, settingsTop + 72, panelWidth - 40,
+                    "FOOD / GAP STATUS HUD  " + onOff(BoostCoreItemSettings.isFoodStatusHudEnabled()), () -> {
+                        BoostCoreItemSettings.toggleFoodStatusHud();
+                        refresh();
+                    });
+            add(x + 20, settingsTop + 108, panelWidth - 40, "CLOSE", this::close);
         }
 
         private void toggle(BoostCoreItemSettings.Module module) {
@@ -339,7 +376,7 @@ public final class BoostCoreClient implements ClientModInitializer {
         public void render(DrawContext context, int mouseX, int mouseY, float delta) {
             renderBackground(context, mouseX, mouseY, delta);
             int panelWidth = Math.min(560, width - 24);
-            int panelHeight = tab == Tab.ITEMS ? 478 : 430;
+            int panelHeight = tab == Tab.ITEMS ? 520 : 430;
             int x = (width - panelWidth) / 2;
             int y = Math.max(8, (height - panelHeight) / 2);
 
@@ -351,7 +388,7 @@ public final class BoostCoreClient implements ClientModInitializer {
 
             context.drawText(textRenderer, Text.literal("BOOSTCORE"), x + 20, y + 18, 0xFFF0F5FC, false);
             context.drawText(textRenderer,
-                    Text.literal(tab == Tab.FPS ? "FPS / VIDEO PERFORMANCE" : "ALL 11 ITEM OPTIMIZERS"),
+                    Text.literal(tab == Tab.FPS ? "FPS / VIDEO PERFORMANCE" : "ITEM OPTIMIZERS + FOOD HUD"),
                     x + 20, y + 37, 0xFF9BAAC0, false);
 
             if (tab == Tab.FPS) {

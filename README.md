@@ -1,10 +1,10 @@
-# BoostCore 0.7.0
+# BoostCore 0.8.0
 
 A client-side Fabric mod for Minecraft 1.21.11.
 
 ## Controls
 - `O` — open BoostCore
-- `F8` — toggle FPS HUD
+- `F8` — toggle the BoostCore HUD
 
 ## FPS / video optimizer
 - FPS counter and frame-time HUD
@@ -19,8 +19,8 @@ A client-side Fabric mod for Minecraft 1.21.11.
 
 The ping display is the server-reported latency indicator, not a way to create 0 ping. Actual network latency depends on the connection and server. The Low-Latency profile changes local client settings only; the result depends on the PC, display and server.
 
-## All 11 item optimizer modules
-Each module has its own persistent toggle:
+## Item modules
+Each item module has a persistent toggle:
 - Crystal
 - Pearl
 - Windcharge
@@ -33,7 +33,15 @@ Each module has its own persistent toggle:
 - Totem
 - Spear
 
-When an enabled item is held (or food is in use), the mod reduces nearby ambient client particles by its configured visual filter. This is a local rendering optimisation only. It does not shorten use durations, accelerate attacks, alter item switching, change server timing, change hit registration, or bypass inventory rules.
+At present, these toggles select the shared local particle-load filter while the corresponding item is held or used. They do not automate attacks, change server timing, change hit registration, or shorten server-controlled cooldowns.
+
+## Food / Gapple status HUD
+- Optional persistent HUD switch in the item settings.
+- Shows when a Golden Apple is ready in hand or currently being eaten.
+- Shows elapsed local use time while eating.
+- Also shows a generic food status for other food items when the Eat module is enabled.
+
+The HUD is informational. It does not keep eating active after the game or server interrupts item use, and it does not force the inventory to stay open during eating.
 
 ## Totem customizer
 - Totem pop visuals can be toggled.
@@ -49,10 +57,10 @@ Requires Java 21.
 gradle build --no-daemon
 ```
 
-The remapped JAR is written to `build/libs/boostcore-0.7.0.jar`. GitHub Actions builds it automatically on pushes to `main`.
+The remapped JAR is written to `build/libs/boostcore-0.8.0.jar`. GitHub Actions builds it automatically on pushes to `main`.
 
 ## Scope
-BoostCore includes client-side visual and performance controls only.
+BoostCore includes client-side performance and informational HUD controls. It does not automate combat or override server-side rules.
 
 
-Build revision: 0.7.0 (ping HUD and low-latency client profile).
+Build revision: 0.8.0 (food/gapple status HUD and artifact path fix).

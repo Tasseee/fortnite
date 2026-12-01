@@ -64,6 +64,7 @@ public final class BoostCoreItemSettings {
     private static int totemParticlePercent = 100;
     private static int totemSizePercent = 100;
     private static int ambientReductionPercent = 35;
+    private static boolean foodStatusHudEnabled = true;
 
     private BoostCoreItemSettings() {}
 
@@ -87,6 +88,7 @@ public final class BoostCoreItemSettings {
         totemParticlePercent = clamp(parseInt(properties, "totem.particles", 100), 0, 200);
         totemSizePercent = clamp(parseInt(properties, "totem.size", 100), 25, 200);
         ambientReductionPercent = clamp(parseInt(properties, "ambient.reduction", 35), 0, 90);
+        foodStatusHudEnabled = Boolean.parseBoolean(properties.getProperty("food.status_hud", "true"));
         save();
     }
 
@@ -133,6 +135,52 @@ public final class BoostCoreItemSettings {
     public static void cycleAmbientReductionPercent() {
         ambientReductionPercent = next(ambientReductionPercent, 0, 90, 15);
         save();
+    }
+
+    public static boolean isFoodStatusHudEnabled() {
+        return foodStatusHudEnabled;
+    }
+
+    public static void toggleFoodStatusHud() {
+        foodStatusHudEnabled = !foodStatusHudEnabled;
+        save();
+    }
+
+    public static boolean isUsingGoldenApple() {
+        MinecraftClient client = MinecraftClient.getInstance();
+        return client.player != null && client.player.isUsingItem()
+                && isGoldenApple(client.player.getActiveItem());
+    }
+
+    public static boolean isUsingFood() {
+        MinecraftClient client = MinecraftClient.getInstance();
+        return client.player != null && client.player.isUsingItem()
+                && isFood(client.player.getActiveItem());
+    }
+
+    public static boolean isHoldingGoldenApple() {
+        MinecraftClient client = MinecraftClient.getInstance();
+        return client.player != null
+                && (isGoldenApple(client.player.getMainHandStack())
+                || isGoldenApple(client.player.getOffHandStack()));
+    }
+
+    public static boolean isHoldingFood() {
+        MinecraftClient client = MinecraftClient.getInstance();
+        return client.player != null
+                && (isFood(client.player.getMainHandStack())
+                || isFood(client.player.getOffHandStack()));
+    }
+
+    public static int getActiveFoodUseTicks() {
+        MinecraftClient client = MinecraftClient.getInstance();
+        return client.player != null && client.player.isUsingItem()
+                && isFood(client.player.getActiveItem())
+                ? Math.max(0, client.player.getItemUseTime()) : 0;
+    }
+
+    private static boolean isGoldenApple(ItemStack stack) {
+        return isItem(stack, "golden_apple") || isItem(stack, "enchanted_golden_apple");
     }
 
     public static boolean shouldReduceAmbientParticles() {
@@ -212,6 +260,7 @@ public final class BoostCoreItemSettings {
         properties.setProperty("totem.particles", Integer.toString(totemParticlePercent));
         properties.setProperty("totem.size", Integer.toString(totemSizePercent));
         properties.setProperty("ambient.reduction", Integer.toString(ambientReductionPercent));
+        properties.setProperty("food.status_hud", Boolean.toString(foodStatusHudEnabled));
 
         try {
             Files.createDirectories(CONFIG.getParent());
