@@ -1,70 +1,55 @@
-# BoostCore 0.9.0
+# BoostCore 1.0.0
 
-A client-side Fabric mod for Minecraft 1.21.11.
+**Client-side Fabric mod for Minecraft 1.21.11 / Java 21.** BoostCore provides a configurable performance HUD, graphics profiles, non-combat item status information, and a read-only inventory preview.
+
+> This version intentionally focuses on performance, inventory and status information. It does not automate combat, manipulate packets, or bypass server-controlled behavior.
+
+## Included features
+
+### Performance and HUD
+- FPS display and frame-time display in milliseconds.
+- Multiplayer ping from the local player entry supplied by the connected server. When there is no real value (including integrated singleplayer), the HUD shows `--`.
+- VSync, FPS cap, render distance, simulation distance, entity shadows, ambient occlusion and clouds.
+- `BALANCED`, `LOW_LATENCY` and `MAX_FPS` profiles. Low latency disables VSync and reduces selected local rendering options; the actual result depends on hardware, drivers and display.
+- Configurable HUD position presets, scale, transparency and accent color.
+
+### Item and inventory status
+- Detects the vanilla eating animation and tracks elapsed local game ticks.
+- Detects regular and enchanted golden apples, shows the available stack count, and displays `GAP READY` / `GAP EATING`.
+- Shows Ender Pearl count and the remaining fraction from the client's vanilla cooldown manager.
+- Shows whether a Totem of Undying is in the offhand and can warn when it is absent.
+- Read-only inventory overlay with real item icons and stack counts. Toggle with `I`; it can optionally appear while eating.
 
 ## Controls
-- `O` — open BoostCore
-- `F8` — toggle the BoostCore FPS / food HUD
-- `I` — show or hide the read-only inventory peek (rebindable in Controls)
 
-## FPS / video optimizer
-- FPS counter and frame-time HUD
-- Optional ping HUD using the latency value reported by the connected server
-- FPS cap cycle: 60 / 120 / 165 / 240 / 260
-- Particles: All / Decreased / Minimal
-- Clouds: Off / Fast / Fancy
-- Ambient occlusion, entity shadows and vignette toggles
-- View and simulation distance controls
-- Balanced, Max-FPS and Low-Latency profiles
+| Key | Action |
+| --- | --- |
+| Right Shift | Open BoostCore menu |
+| I | Toggle read-only inventory preview |
 
-The ping display is the server-reported latency indicator, not a way to create 0 ping. The Low-Latency profile changes local client settings only; the result depends on the PC, display and server.
+Both controls are registered as Minecraft keybindings and can be rebound in the Controls menu.
 
-## Read-only inventory peek
-- Displays the player's 36 inventory slots as item icons and stack counts in a HUD panel.
-- Toggle with `I`; enable or disable it in the Item Optimizers menu.
-- It does not open the normal inventory screen, accept clicks, move items or send inventory actions.
-- Since it is a HUD overlay rather than a screen, it does not itself interrupt item use. The game/server still controls whether an active eating action continues.
+## Configuration
 
-## Item modules
-Each item module has a persistent toggle:
-- Crystal
-- Pearl
-- Windcharge
-- Cobweb
-- Mace
-- Eat / Food
-- Golden Apple
-- Sword
-- Anchor
-- Totem
-- Spear
-
-At present, these toggles select the shared local particle-load filter while the corresponding item is held or used. They do not automate attacks, change server timing, change hit registration, or shorten server-controlled cooldowns.
-
-## Food / Gapple status HUD
-- Optional persistent HUD switch in the item settings.
-- Shows when a Golden Apple is ready in hand or currently being eaten.
-- Shows elapsed local use time while eating.
-- Also shows a generic food status for other food items when the Eat module is enabled.
-
-## Totem customizer
-- Totem pop visuals can be toggled.
-- Particle amount: 0–200%.
-- Particle size: 25–200%.
-
-Settings are saved to `config/boostcore.properties`.
+Settings are saved to `.minecraft/config/boostcore.properties`. Invalid or out-of-range values fall back to safe defaults. BoostCore does not send extra network packets and does not change server-side rules or cooldowns.
 
 ## Build
-Requires Java 21.
+
+Requirements: JDK 21, Gradle 9.2.1 or compatible Gradle 9.x, and internet access for the first dependency download.
 
 ```sh
 gradle build --no-daemon
 ```
 
-The remapped JAR is written to `build/libs/boostcore-0.9.0.jar`. GitHub Actions builds it automatically on pushes to `main`.
+The remapped JAR is expected at `build/libs/boostcore-1.0.0.jar`.
 
-## Scope
-BoostCore includes client-side performance and informational HUD controls. It does not automate combat or override server-side rules.
+GitHub Actions runs the same build on pushes, pull requests and manual dispatch, then uploads the exact versioned JAR path as an artifact.
 
+## Project metadata
 
-Build revision: 0.9.0 (read-only inventory peek HUD).
+- Mod ID: `boostcore`
+- Entrypoint: `dev.boostcore.BoostCoreClient`
+- Client-only mod
+- Fabric Loom with split common/client source sets
+- Official Mojang mappings for Minecraft 1.21.11
+- Java 21
