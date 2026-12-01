@@ -1,4 +1,4 @@
-# BoostCore 0.6.0
+# BoostCore 0.7.0
 
 A client-side Fabric mod for Minecraft 1.21.11.
 
@@ -7,13 +7,17 @@ A client-side Fabric mod for Minecraft 1.21.11.
 - `F8` — toggle FPS HUD
 
 ## FPS / video optimizer
-- FPS counter and frame time HUD
-- FPS cap cycle: 60 / 120 / 165 / 240 / Unlimited
+- FPS counter and frame-time HUD
+- Optional ping HUD using the latency value reported by the connected server
+- FPS cap cycle: 60 / 120 / 165 / 240 / 260
 - Particles: All / Decreased / Minimal
 - Clouds: Off / Fast / Fancy
 - Ambient occlusion, entity shadows and vignette toggles
 - View and simulation distance controls
-- Balanced and Max-FPS presets
+- Balanced, Max-FPS and Low-Latency profiles
+- Low-Latency profile disables VSync and lowers selected graphics settings
+
+The ping display is the server-reported latency indicator, not a way to create 0 ping. Actual network latency depends on the connection and server. The Low-Latency profile changes local client settings only; the result depends on the PC, display and server.
 
 ## All 11 item optimizer modules
 Each module has its own persistent toggle:
@@ -45,10 +49,10 @@ Requires Java 21.
 gradle build --no-daemon
 ```
 
-The remapped JAR is written to `build/libs/boostcore-0.6.0.jar`. GitHub Actions builds it automatically on pushes to `main`.
+The remapped JAR is written to `build/libs/boostcore-0.7.0.jar`. GitHub Actions builds it automatically on pushes to `main`.
 
 ## Scope
 BoostCore includes client-side visual and performance controls only.
 
 
-Build revision: 0.6.0 (all eleven item modules).
+Build revision: 0.7.0 (ping HUD and low-latency client profile).

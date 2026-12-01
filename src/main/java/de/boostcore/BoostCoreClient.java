@@ -21,6 +21,7 @@ import java.util.Locale;
 public final class BoostCoreClient implements ClientModInitializer {
     private static final String MOD_ID = "boostcore";
     private static boolean showFps = true;
+    private static boolean showPing = true;
     private static KeyBinding openMenuKey;
     private static KeyBinding toggleHudKey;
 
@@ -58,13 +59,25 @@ public final class BoostCoreClient implements ClientModInitializer {
             if (!showFps || client.player == null) return;
 
             String label = "BOOSTCORE  " + currentFps + " FPS  |  "
-                    + String.format(Locale.ROOT, "%.1f", frameTimeMs) + " ms";
+                    + String.format(Locale.ROOT, "%.1f", frameTimeMs) + " ms"
+                    + (showPing ? "  |  " + pingLabel(client) : "");
             int textWidth = client.textRenderer.getWidth(label);
             int color = currentFps >= 90 ? 0xFF75D7A2 : currentFps >= 45 ? 0xFFFFD27A : 0xFFFF8B8B;
             context.fill(8, 8, textWidth + 26, 29, 0xD9141E2C);
             context.fill(8, 8, 11, 29, 0xFF55B8FF);
             context.drawText(client.textRenderer, Text.literal(label), 17, 15, color, true);
         });
+    }
+
+    private static String pingLabel(MinecraftClient client) {
+        int ping = getPingMs(client);
+        return ping < 0 ? "PING --" : "PING " + ping + " ms";
+    }
+
+    private static int getPingMs(MinecraftClient client) {
+        if (client.player == null || client.getNetworkHandler() == null) return -1;
+        var entry = client.getNetworkHandler().getPlayerListEntry(client.player.getUuid());
+        return entry == null ? -1 : Math.max(0, entry.getLatency());
     }
 
     private static void updateFpsSample() {
@@ -106,6 +119,20 @@ public final class BoostCoreClient implements ClientModInitializer {
         options.getViewDistance().setValue(Math.min(options.getViewDistance().getValue(), 8));
         options.getSimulationDistance().setValue(Math.min(options.getSimulationDistance().getValue(), 5));
         options.getMaxFps().setValue(260);
+        options.write();
+    }
+
+    private static void applyLowLatency() {
+        var options = MinecraftClient.getInstance().options;
+        options.getEnableVsync().setValue(false);
+        options.getMaxFps().setValue(260);
+        options.getParticles().setValue(ParticlesMode.MINIMAL);
+        options.getCloudRenderMode().setValue(CloudRenderMode.OFF);
+        options.getAo().setValue(false);
+        options.getEntityShadows().setValue(false);
+        options.getVignette().setValue(false);
+        options.getViewDistance().setValue(Math.min(options.getViewDistance().getValue(), 8));
+        options.getSimulationDistance().setValue(Math.min(options.getSimulationDistance().getValue(), 5));
         options.write();
     }
 
@@ -202,11 +229,24 @@ public final class BoostCoreClient implements ClientModInitializer {
                 refresh();
             });
 
-            add(left, top + 200, panelWidth - 40, "MAX FPS PROFILE", () -> {
+            add(left, top + 200, buttonWidth, "MAX FPS PROFILE", () -> {
                 applyMaxFps();
                 refresh();
             });
-            add(x + 20, top + 240, panelWidth - 40, "CLOSE", this::close);
+            add(right, top + 200, buttonWidth, "LOW LATENCY PROFILE", () -> {
+                applyLowLatency();
+                refresh();
+            });
+            add(left, top + 240, buttonWidth, "PING HUD  " + onOff(showPing), () -> {
+                showPing = !showPing;
+                refresh();
+            });
+            add(right, top + 240, buttonWidth, "VSYNC  " + onOff(client.options.getEnableVsync().getValue()), () -> {
+                client.options.getEnableVsync().setValue(!client.options.getEnableVsync().getValue());
+                saveOptions();
+                refresh();
+            });
+            add(x + 20, top + 280, panelWidth - 40, "CLOSE", this::close);
         }
 
         private void initItemsTab(int x, int y, int panelWidth, int buttonWidth, int left, int right) {
@@ -317,7 +357,8 @@ public final class BoostCoreClient implements ClientModInitializer {
             if (tab == Tab.FPS) {
                 context.drawText(textRenderer,
                         Text.literal(currentFps + " FPS  •  " +
-                                String.format(Locale.ROOT, "%.1f", frameTimeMs) + " ms/frame"),
+                                String.format(Locale.ROOT, "%.1f", frameTimeMs) + " ms/frame  •  " +
+                                pingLabel(client)),
                         x + 20, y + 88, 0xFF77D7A5, false);
             } else {
                 context.drawText(textRenderer, Text.literal("Client-side visual / particle-load optimizations"),
