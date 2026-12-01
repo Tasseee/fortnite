@@ -21,6 +21,7 @@ import java.util.Locale;
 public final class BoostCoreClient implements ClientModInitializer {
     private static final String MOD_ID = "boostcore";
     private static boolean showFps = true;
+    private static boolean showPing = true;
     private static KeyBinding openMenuKey;
     private static KeyBinding toggleHudKey;
 
@@ -55,16 +56,32 @@ public final class BoostCoreClient implements ClientModInitializer {
         HudElementRegistry.addLast(Identifier.of(MOD_ID, "fps_hud"), (context, tickCounter) -> {
             MinecraftClient client = MinecraftClient.getInstance();
             updateFpsSample();
-            if (!showFps || client.player == null) return;
+            if (client.player == null || (!showFps && !showPing)) return;
 
-            String label = "BOOSTCORE  " + currentFps + " FPS  |  "
-                    + String.format(Locale.ROOT, "%.1f", frameTimeMs) + " ms";
+            StringBuilder labelBuilder = new StringBuilder("BOOSTCORE");
+            if (showFps) {
+                labelBuilder.append("  ").append(currentFps).append(" FPS  |  ")
+                        .append(String.format(Locale.ROOT, "%.1f", frameTimeMs)).append(" ms");
+            }
+            int ping = showPing ? getPing(client) : -1;
+            if (showPing) {
+                labelBuilder.append("  |  PING ").append(ping < 0 ? "--" : ping + " ms");
+            }
+            String label = labelBuilder.toString();
             int textWidth = client.textRenderer.getWidth(label);
-            int color = currentFps >= 90 ? 0xFF75D7A2 : currentFps >= 45 ? 0xFFFFD27A : 0xFFFF8B8B;
+            int color = showPing && ping >= 0
+                    ? (ping <= 80 ? 0xFF75D7A2 : ping <= 150 ? 0xFFFFD27A : 0xFFFF8B8B)
+                    : currentFps >= 90 ? 0xFF75D7A2 : currentFps >= 45 ? 0xFFFFD27A : 0xFFFF8B8B;
             context.fill(8, 8, textWidth + 26, 29, 0xD9141E2C);
             context.fill(8, 8, 11, 29, 0xFF55B8FF);
             context.drawText(client.textRenderer, Text.literal(label), 17, 15, color, true);
         });
+    }
+
+    private static int getPing(MinecraftClient client) {
+        if (client.getNetworkHandler() == null || client.player == null) return -1;
+        var entry = client.getNetworkHandler().getPlayerListEntry(client.player.getUuid());
+        return entry == null ? -1 : entry.getLatency();
     }
 
     private static void updateFpsSample() {
@@ -123,7 +140,7 @@ public final class BoostCoreClient implements ClientModInitializer {
         @Override
         protected void init() {
             int panelWidth = Math.min(560, width - 24);
-            int panelHeight = tab == Tab.ITEMS ? 478 : 430;
+            int panelHeight = tab == Tab.ITEMS ? 478 : 460;
             int x = (width - panelWidth) / 2;
             int y = Math.max(8, (height - panelHeight) / 2);
             int buttonWidth = (panelWidth - 60) / 2;
@@ -146,12 +163,16 @@ public final class BoostCoreClient implements ClientModInitializer {
                 showFps = !showFps;
                 refresh();
             });
-            add(right, top, buttonWidth, "FPS LIMIT  " + fpsLimitLabel(), () -> {
-                cycleFpsLimit();
+            add(right, top, buttonWidth, "PING HUD  " + onOff(showPing), () -> {
+                showPing = !showPing;
                 refresh();
             });
 
-            add(left, top + 40, buttonWidth, "PARTICLES  " + particlesLabel(), () -> {
+            add(left, top + 40, buttonWidth, "FPS LIMIT  " + fpsLimitLabel(), () -> {
+                cycleFpsLimit();
+                refresh();
+            });
+            add(right, top + 40, buttonWidth, "PARTICLES  " + particlesLabel(), () -> {
                 ParticlesMode old = client.options.getParticles().getValue();
                 ParticlesMode next = old == ParticlesMode.ALL ? ParticlesMode.DECREASED
                         : old == ParticlesMode.DECREASED ? ParticlesMode.MINIMAL : ParticlesMode.ALL;
@@ -159,7 +180,8 @@ public final class BoostCoreClient implements ClientModInitializer {
                 saveOptions();
                 refresh();
             });
-            add(right, top + 40, buttonWidth, "CLOUDS  " + cloudLabel(), () -> {
+
+            add(left, top + 80, buttonWidth, "CLOUDS  " + cloudLabel(), () -> {
                 CloudRenderMode old = client.options.getCloudRenderMode().getValue();
                 CloudRenderMode next = old == CloudRenderMode.OFF ? CloudRenderMode.FAST
                         : old == CloudRenderMode.FAST ? CloudRenderMode.FANCY : CloudRenderMode.OFF;
@@ -167,48 +189,46 @@ public final class BoostCoreClient implements ClientModInitializer {
                 saveOptions();
                 refresh();
             });
-
-            add(left, top + 80, buttonWidth, "AMBIENT OCCLUSION  " + onOff(client.options.getAo().getValue()), () -> {
+            add(right, top + 80, buttonWidth, "AMBIENT OCCLUSION  " + onOff(client.options.getAo().getValue()), () -> {
                 client.options.getAo().setValue(!client.options.getAo().getValue());
                 saveOptions();
                 refresh();
             });
-            add(right, top + 80, buttonWidth, "ENTITY SHADOWS  " + onOff(client.options.getEntityShadows().getValue()), () -> {
+
+            add(left, top + 120, buttonWidth, "ENTITY SHADOWS  " + onOff(client.options.getEntityShadows().getValue()), () -> {
                 client.options.getEntityShadows().setValue(!client.options.getEntityShadows().getValue());
                 saveOptions();
                 refresh();
             });
-
-            add(left, top + 120, buttonWidth, "VIGNETTE  " + onOff(client.options.getVignette().getValue()), () -> {
+            add(right, top + 120, buttonWidth, "VIGNETTE  " + onOff(client.options.getVignette().getValue()), () -> {
                 client.options.getVignette().setValue(!client.options.getVignette().getValue());
                 saveOptions();
                 refresh();
             });
-            add(right, top + 120, buttonWidth, "VIEW DISTANCE  " + client.options.getViewDistance().getValue(), () -> {
+
+            add(left, top + 160, buttonWidth, "VIEW DISTANCE  " + client.options.getViewDistance().getValue(), () -> {
                 int next = client.options.getViewDistance().getValue() - 2;
                 client.options.getViewDistance().setValue(next < 4 ? 16 : next);
                 saveOptions();
                 refresh();
             });
-
-            add(left, top + 160, buttonWidth, "SIMULATION  " + client.options.getSimulationDistance().getValue(), () -> {
+            add(right, top + 160, buttonWidth, "SIMULATION  " + client.options.getSimulationDistance().getValue(), () -> {
                 int next = client.options.getSimulationDistance().getValue() - 1;
                 client.options.getSimulationDistance().setValue(next < 4 ? 8 : next);
                 saveOptions();
                 refresh();
             });
-            add(right, top + 160, buttonWidth, "BALANCED PROFILE", () -> {
+
+            add(left, top + 200, panelWidth - 40, "BALANCED PROFILE", () -> {
                 applyBalanced();
                 refresh();
             });
-
-            add(left, top + 200, panelWidth - 40, "MAX FPS PROFILE", () -> {
+            add(left, top + 240, panelWidth - 40, "MAX FPS PROFILE", () -> {
                 applyMaxFps();
                 refresh();
             });
-            add(x + 20, top + 240, panelWidth - 40, "CLOSE", this::close);
+            add(x + 20, top + 280, panelWidth - 40, "CLOSE", this::close);
         }
-
         private void initItemsTab(int x, int y, int panelWidth, int buttonWidth, int left, int right) {
             int top = y + 108;
             BoostCoreItemSettings.Module[] modules = BoostCoreItemSettings.Module.values();
@@ -299,7 +319,7 @@ public final class BoostCoreClient implements ClientModInitializer {
         public void render(DrawContext context, int mouseX, int mouseY, float delta) {
             renderBackground(context, mouseX, mouseY, delta);
             int panelWidth = Math.min(560, width - 24);
-            int panelHeight = tab == Tab.ITEMS ? 478 : 430;
+            int panelHeight = tab == Tab.ITEMS ? 478 : 460;
             int x = (width - panelWidth) / 2;
             int y = Math.max(8, (height - panelHeight) / 2);
 
@@ -317,7 +337,8 @@ public final class BoostCoreClient implements ClientModInitializer {
             if (tab == Tab.FPS) {
                 context.drawText(textRenderer,
                         Text.literal(currentFps + " FPS  •  " +
-                                String.format(Locale.ROOT, "%.1f", frameTimeMs) + " ms/frame"),
+                                String.format(Locale.ROOT, "%.1f", frameTimeMs) + " ms/frame  •  PING " +
+                                (getPing(client) < 0 ? "--" : getPing(client) + " ms")),
                         x + 20, y + 88, 0xFF77D7A5, false);
             } else {
                 context.drawText(textRenderer, Text.literal("Client-side visual / particle-load optimizations"),
