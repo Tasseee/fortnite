@@ -49,3 +49,6 @@ The remapped JAR is written to `build/libs/boostcore-0.6.0.jar`. GitHub Actions 
 
 ## Scope
 BoostCore includes client-side visual and performance controls only.
+
+
+Build revision: 0.6.0 (all eleven item modules).
