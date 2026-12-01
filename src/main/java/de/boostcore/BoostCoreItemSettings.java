@@ -65,6 +65,7 @@ public final class BoostCoreItemSettings {
     private static int totemSizePercent = 100;
     private static int ambientReductionPercent = 35;
     private static boolean foodStatusHudEnabled = true;
+    private static boolean inventoryPeekEnabled = true;
 
     private BoostCoreItemSettings() {}
 
@@ -89,6 +90,7 @@ public final class BoostCoreItemSettings {
         totemSizePercent = clamp(parseInt(properties, "totem.size", 100), 25, 200);
         ambientReductionPercent = clamp(parseInt(properties, "ambient.reduction", 35), 0, 90);
         foodStatusHudEnabled = Boolean.parseBoolean(properties.getProperty("food.status_hud", "true"));
+        inventoryPeekEnabled = Boolean.parseBoolean(properties.getProperty("inventory.peek_enabled", "true"));
         save();
     }
 
@@ -134,6 +136,15 @@ public final class BoostCoreItemSettings {
 
     public static void cycleAmbientReductionPercent() {
         ambientReductionPercent = next(ambientReductionPercent, 0, 90, 15);
+        save();
+    }
+
+    public static boolean isInventoryPeekEnabled() {
+        return inventoryPeekEnabled;
+    }
+
+    public static void toggleInventoryPeekEnabled() {
+        inventoryPeekEnabled = !inventoryPeekEnabled;
         save();
     }
 
@@ -261,6 +272,7 @@ public final class BoostCoreItemSettings {
         properties.setProperty("totem.size", Integer.toString(totemSizePercent));
         properties.setProperty("ambient.reduction", Integer.toString(ambientReductionPercent));
         properties.setProperty("food.status_hud", Boolean.toString(foodStatusHudEnabled));
+        properties.setProperty("inventory.peek_enabled", Boolean.toString(inventoryPeekEnabled));
 
         try {
             Files.createDirectories(CONFIG.getParent());

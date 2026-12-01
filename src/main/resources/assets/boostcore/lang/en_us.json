@@ -1,4 +1,5 @@
 {
   "key.boostcore.open_menu": "Open BoostCore menu",
-  "key.boostcore.toggle_hud": "Toggle BoostCore FPS HUD"
+  "key.boostcore.toggle_hud": "Toggle BoostCore FPS HUD",
+  "key.boostcore.inventory_peek": "Toggle BoostCore inventory peek"
 }

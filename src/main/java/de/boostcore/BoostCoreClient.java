@@ -22,8 +22,10 @@ public final class BoostCoreClient implements ClientModInitializer {
     private static final String MOD_ID = "boostcore";
     private static boolean showFps = true;
     private static boolean showPing = true;
+    private static boolean showInventoryPeek;
     private static KeyBinding openMenuKey;
     private static KeyBinding toggleHudKey;
+    private static KeyBinding toggleInventoryPeekKey;
 
     private static long sampleStart = System.nanoTime();
     private static int sampledFrames;
@@ -40,6 +42,9 @@ public final class BoostCoreClient implements ClientModInitializer {
         toggleHudKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.boostcore.toggle_hud", InputUtil.Type.KEYSYM,
                 GLFW.GLFW_KEY_F8, KeyBinding.Category.MISC));
+        toggleInventoryPeekKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.boostcore.inventory_peek", InputUtil.Type.KEYSYM,
+                GLFW.GLFW_KEY_I, KeyBinding.Category.MISC));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (openMenuKey.wasPressed()) {
@@ -51,6 +56,18 @@ public final class BoostCoreClient implements ClientModInitializer {
                     client.player.sendMessage(Text.literal("BoostCore FPS HUD: " + (showFps ? "ON" : "OFF")), true);
                 }
             }
+            while (toggleInventoryPeekKey.wasPressed()) {
+                if (client.currentScreen == null && BoostCoreItemSettings.isInventoryPeekEnabled()) {
+                    showInventoryPeek = !showInventoryPeek;
+                }
+            }
+        });
+
+        HudElementRegistry.addLast(Identifier.of(MOD_ID, "inventory_peek"), (context, tickCounter) -> {
+            MinecraftClient client = MinecraftClient.getInstance();
+            if (!showInventoryPeek || !BoostCoreItemSettings.isInventoryPeekEnabled()
+                    || client.player == null || client.currentScreen != null) return;
+            renderInventoryPeek(context, client);
         });
 
         HudElementRegistry.addLast(Identifier.of(MOD_ID, "fps_hud"), (context, tickCounter) -> {
@@ -75,6 +92,33 @@ public final class BoostCoreClient implements ClientModInitializer {
                 context.drawText(client.textRenderer, Text.literal(foodStatus), 17, 40, 0xFFFFE2A3, true);
             }
         });
+    }
+
+    private static void renderInventoryPeek(DrawContext context, MinecraftClient client) {
+        final int x = 8;
+        final int y = 62;
+        final int panelWidth = 196;
+        final int panelHeight = 104;
+
+        context.fill(x, y, x + panelWidth, y + panelHeight, 0xD9141E2C);
+        context.fill(x, y, x + 3, y + panelHeight, 0xFF55B8FF);
+        context.drawText(client.textRenderer, Text.literal("INVENTORY PEEK  •  READ ONLY  •  I"),
+                x + 8, y + 7, 0xFFE5EDF8, true);
+
+        var inventory = client.player.getInventory();
+        for (int row = 0; row < 4; row++) {
+            for (int column = 0; column < 9; column++) {
+                int slot = row == 3 ? column : 9 + row * 9 + column;
+                int slotX = x + 8 + column * 20;
+                int slotY = y + 22 + row * 20;
+                context.fill(slotX - 1, slotY - 1, slotX + 17, slotY + 17, 0x663B4D63);
+                var stack = inventory.getStack(slot);
+                if (!stack.isEmpty()) {
+                    context.drawItem(stack, slotX, slotY);
+                    context.drawStackOverlay(client.textRenderer, stack, slotX, slotY);
+                }
+            }
+        }
     }
 
     private static String foodStatusLabel() {
@@ -317,7 +361,13 @@ public final class BoostCoreClient implements ClientModInitializer {
                         BoostCoreItemSettings.toggleFoodStatusHud();
                         refresh();
                     });
-            add(x + 20, settingsTop + 108, panelWidth - 40, "CLOSE", this::close);
+            add(left, settingsTop + 108, panelWidth - 40,
+                    "INVENTORY PEEK  " + onOff(BoostCoreItemSettings.isInventoryPeekEnabled()), () -> {
+                        BoostCoreItemSettings.toggleInventoryPeekEnabled();
+                        if (!BoostCoreItemSettings.isInventoryPeekEnabled()) showInventoryPeek = false;
+                        refresh();
+                    });
+            add(x + 20, settingsTop + 144, panelWidth - 40, "CLOSE", this::close);
         }
 
         private void toggle(BoostCoreItemSettings.Module module) {
@@ -388,7 +438,7 @@ public final class BoostCoreClient implements ClientModInitializer {
 
             context.drawText(textRenderer, Text.literal("BOOSTCORE"), x + 20, y + 18, 0xFFF0F5FC, false);
             context.drawText(textRenderer,
-                    Text.literal(tab == Tab.FPS ? "FPS / VIDEO PERFORMANCE" : "ITEM OPTIMIZERS + FOOD HUD"),
+                    Text.literal(tab == Tab.FPS ? "FPS / VIDEO PERFORMANCE" : "ITEM OPTIMIZERS + FOOD / INVENTORY HUD"),
                     x + 20, y + 37, 0xFF9BAAC0, false);
 
             if (tab == Tab.FPS) {
