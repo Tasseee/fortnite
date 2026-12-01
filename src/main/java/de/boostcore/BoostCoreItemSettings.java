@@ -17,11 +17,17 @@ import java.util.Properties;
 
 public final class BoostCoreItemSettings {
     public enum Module {
+        CRYSTAL("crystal"),
         PEARL("pearl"),
         WINDCHARGE("windcharge"),
         COBWEB("cobweb"),
+        MACE("mace"),
         EAT("eat"),
-        GOLDEN_APPLE("golden_apple");
+        GOLDEN_APPLE("golden_apple"),
+        SWORD("sword"),
+        ANCHOR("anchor"),
+        TOTEM("totem"),
+        SPEAR("spear");
 
         private final String key;
 
@@ -31,6 +37,22 @@ public final class BoostCoreItemSettings {
 
         public String key() {
             return key;
+        }
+
+        public String displayName() {
+            return switch (this) {
+                case CRYSTAL -> "CRYSTAL";
+                case PEARL -> "PEARL";
+                case WINDCHARGE -> "WINDCHARGE";
+                case COBWEB -> "COBWEB";
+                case MACE -> "MACE";
+                case EAT -> "EAT / FOOD";
+                case GOLDEN_APPLE -> "GOLDEN APPLE";
+                case SWORD -> "SWORD";
+                case ANCHOR -> "ANCHOR";
+                case TOTEM -> "TOTEM";
+                case SPEAR -> "SPEAR";
+            };
         }
     }
 
@@ -46,8 +68,6 @@ public final class BoostCoreItemSettings {
     private BoostCoreItemSettings() {}
 
     public static void load() {
-        for (Module module : Module.values()) ENABLED.put(module, false);
-
         Properties properties = new Properties();
         if (Files.exists(CONFIG)) {
             try (InputStream input = Files.newInputStream(CONFIG)) {
@@ -58,14 +78,16 @@ public final class BoostCoreItemSettings {
         }
 
         for (Module module : Module.values()) {
+            boolean defaultValue = module == Module.TOTEM;
             ENABLED.put(module, Boolean.parseBoolean(properties.getProperty(
-                    "module." + module.key(), "false")));
+                    "module." + module.key(), Boolean.toString(defaultValue))));
         }
 
         totemPopEnabled = Boolean.parseBoolean(properties.getProperty("totem.enabled", "true"));
         totemParticlePercent = clamp(parseInt(properties, "totem.particles", 100), 0, 200);
         totemSizePercent = clamp(parseInt(properties, "totem.size", 100), 25, 200);
         ambientReductionPercent = clamp(parseInt(properties, "ambient.reduction", 35), 0, 90);
+        save();
     }
 
     public static boolean isEnabled(Module module) {
@@ -78,7 +100,7 @@ public final class BoostCoreItemSettings {
     }
 
     public static boolean isTotemPopEnabled() {
-        return totemPopEnabled;
+        return totemPopEnabled && isEnabled(Module.TOTEM);
     }
 
     public static void toggleTotemPop() {
@@ -120,12 +142,15 @@ public final class BoostCoreItemSettings {
         ItemStack main = client.player.getMainHandStack();
         ItemStack off = client.player.getOffHandStack();
 
-        if (isEnabled(Module.PEARL) &&
-                (isItem(main, "ender_pearl") || isItem(off, "ender_pearl"))) return true;
-        if (isEnabled(Module.WINDCHARGE) &&
-                (isItem(main, "wind_charge") || isItem(off, "wind_charge"))) return true;
-        if (isEnabled(Module.COBWEB) &&
-                (isItem(main, "cobweb") || isItem(off, "cobweb"))) return true;
+        if (isEnabled(Module.CRYSTAL) && (isItem(main, "end_crystal") || isItem(off, "end_crystal"))) return true;
+        if (isEnabled(Module.PEARL) && (isItem(main, "ender_pearl") || isItem(off, "ender_pearl"))) return true;
+        if (isEnabled(Module.WINDCHARGE) && (isItem(main, "wind_charge") || isItem(off, "wind_charge"))) return true;
+        if (isEnabled(Module.COBWEB) && (isItem(main, "cobweb") || isItem(off, "cobweb"))) return true;
+        if (isEnabled(Module.MACE) && (isItem(main, "mace") || isItem(off, "mace"))) return true;
+        if (isEnabled(Module.SWORD) && (isSword(main) || isSword(off))) return true;
+        if (isEnabled(Module.ANCHOR) && (isItem(main, "respawn_anchor") || isItem(off, "respawn_anchor"))) return true;
+        if (isEnabled(Module.TOTEM) && (isItem(main, "totem_of_undying") || isItem(off, "totem_of_undying"))) return true;
+        if (isEnabled(Module.SPEAR) && (isSpear(main) || isSpear(off))) return true;
 
         if (client.player.isUsingItem()) {
             ItemStack active = client.player.getActiveItem();
@@ -134,6 +159,11 @@ public final class BoostCoreItemSettings {
                     (isItem(active, "golden_apple") || isItem(active, "enchanted_golden_apple"))) return true;
         }
 
+        if (isEnabled(Module.EAT) && (isFood(main) || isFood(off))) return true;
+        if (isEnabled(Module.GOLDEN_APPLE) &&
+                (isItem(main, "golden_apple") || isItem(off, "golden_apple") ||
+                 isItem(main, "enchanted_golden_apple") || isItem(off, "enchanted_golden_apple"))) return true;
+
         return false;
     }
 
@@ -141,9 +171,20 @@ public final class BoostCoreItemSettings {
         return !stack.isEmpty() && stack.get(DataComponentTypes.FOOD) != null;
     }
 
+    private static boolean isSword(ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        String path = Registries.ITEM.getId(stack.getItem()).getPath();
+        return path.endsWith("_sword");
+    }
+
+    private static boolean isSpear(ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        String path = Registries.ITEM.getId(stack.getItem()).getPath();
+        return path.equals("spear") || path.endsWith("_spear");
+    }
+
     private static boolean isItem(ItemStack stack, String path) {
-        return !stack.isEmpty() &&
-                Registries.ITEM.getId(stack.getItem()).getPath().equals(path);
+        return !stack.isEmpty() && Registries.ITEM.getId(stack.getItem()).getPath().equals(path);
     }
 
     private static int parseInt(Properties properties, String key, int fallback) {

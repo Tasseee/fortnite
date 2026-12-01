@@ -47,8 +47,7 @@ public final class BoostCoreClient implements ClientModInitializer {
             while (toggleHudKey.wasPressed()) {
                 showFps = !showFps;
                 if (client.player != null) {
-                    client.player.sendMessage(
-                            Text.literal("BoostCore FPS HUD: " + (showFps ? "ON" : "OFF")), true);
+                    client.player.sendMessage(Text.literal("BoostCore FPS HUD: " + (showFps ? "ON" : "OFF")), true);
                 }
             }
         });
@@ -90,6 +89,7 @@ public final class BoostCoreClient implements ClientModInitializer {
         options.getCloudRenderMode().setValue(CloudRenderMode.FAST);
         options.getAo().setValue(false);
         options.getEntityShadows().setValue(false);
+        options.getVignette().setValue(false);
         options.getViewDistance().setValue(Math.min(options.getViewDistance().getValue(), 12));
         options.getSimulationDistance().setValue(Math.min(options.getSimulationDistance().getValue(), 8));
         options.getMaxFps().setValue(120);
@@ -122,16 +122,16 @@ public final class BoostCoreClient implements ClientModInitializer {
 
         @Override
         protected void init() {
-            int panelWidth = Math.min(540, width - 24);
-            int panelHeight = tab == Tab.ITEMS ? 490 : 390;
+            int panelWidth = Math.min(560, width - 24);
+            int panelHeight = tab == Tab.ITEMS ? 478 : 430;
             int x = (width - panelWidth) / 2;
             int y = Math.max(8, (height - panelHeight) / 2);
             int buttonWidth = (panelWidth - 60) / 2;
             int left = x + 20;
             int right = left + buttonWidth + 20;
 
-            add(left, y + 67, buttonWidth, "FPS / VIDEO", () -> client.setScreen(new Dashboard(Tab.FPS)));
-            add(right, y + 67, buttonWidth, "ITEM VISUALS", () -> client.setScreen(new Dashboard(Tab.ITEMS)));
+            add(left, y + 61, buttonWidth, "FPS / VIDEO", () -> client.setScreen(new Dashboard(Tab.FPS)));
+            add(right, y + 61, buttonWidth, "ITEM OPTIMIZERS", () -> client.setScreen(new Dashboard(Tab.ITEMS)));
 
             if (tab == Tab.FPS) {
                 initFpsTab(x, y, panelWidth, buttonWidth, left, right);
@@ -151,95 +151,101 @@ public final class BoostCoreClient implements ClientModInitializer {
                 refresh();
             });
 
-            add(left, top + 44, buttonWidth, "PARTICLES  " + particlesLabel(), () -> {
-                var old = client.options.getParticles().getValue();
-                client.options.getParticles().setValue(old == ParticlesMode.MINIMAL
-                        ? ParticlesMode.ALL : ParticlesMode.MINIMAL);
+            add(left, top + 40, buttonWidth, "PARTICLES  " + particlesLabel(), () -> {
+                ParticlesMode old = client.options.getParticles().getValue();
+                ParticlesMode next = old == ParticlesMode.ALL ? ParticlesMode.DECREASED
+                        : old == ParticlesMode.DECREASED ? ParticlesMode.MINIMAL : ParticlesMode.ALL;
+                client.options.getParticles().setValue(next);
                 saveOptions();
                 refresh();
             });
-            add(right, top + 44, buttonWidth, "CLOUDS  " + onOff(
-                    client.options.getCloudRenderMode().getValue() != CloudRenderMode.OFF), () -> {
-                boolean turnOff = client.options.getCloudRenderMode().getValue() != CloudRenderMode.OFF;
-                client.options.getCloudRenderMode().setValue(turnOff ? CloudRenderMode.OFF : CloudRenderMode.FANCY);
+            add(right, top + 40, buttonWidth, "CLOUDS  " + cloudLabel(), () -> {
+                CloudRenderMode old = client.options.getCloudRenderMode().getValue();
+                CloudRenderMode next = old == CloudRenderMode.OFF ? CloudRenderMode.FAST
+                        : old == CloudRenderMode.FAST ? CloudRenderMode.FANCY : CloudRenderMode.OFF;
+                client.options.getCloudRenderMode().setValue(next);
                 saveOptions();
                 refresh();
             });
 
-            add(left, top + 88, buttonWidth, "AMBIENT OCCLUSION  " + onOff(client.options.getAo().getValue()), () -> {
+            add(left, top + 80, buttonWidth, "AMBIENT OCCLUSION  " + onOff(client.options.getAo().getValue()), () -> {
                 client.options.getAo().setValue(!client.options.getAo().getValue());
                 saveOptions();
                 refresh();
             });
-            add(right, top + 88, buttonWidth, "ENTITY SHADOWS  " + onOff(client.options.getEntityShadows().getValue()), () -> {
+            add(right, top + 80, buttonWidth, "ENTITY SHADOWS  " + onOff(client.options.getEntityShadows().getValue()), () -> {
                 client.options.getEntityShadows().setValue(!client.options.getEntityShadows().getValue());
                 saveOptions();
                 refresh();
             });
 
-            add(left, top + 132, buttonWidth, "VIEW DISTANCE  " + client.options.getViewDistance().getValue(), () -> {
+            add(left, top + 120, buttonWidth, "VIGNETTE  " + onOff(client.options.getVignette().getValue()), () -> {
+                client.options.getVignette().setValue(!client.options.getVignette().getValue());
+                saveOptions();
+                refresh();
+            });
+            add(right, top + 120, buttonWidth, "VIEW DISTANCE  " + client.options.getViewDistance().getValue(), () -> {
                 int next = client.options.getViewDistance().getValue() - 2;
                 client.options.getViewDistance().setValue(next < 4 ? 16 : next);
                 saveOptions();
                 refresh();
             });
-            add(right, top + 132, buttonWidth, "SIMULATION  " + client.options.getSimulationDistance().getValue(), () -> {
+
+            add(left, top + 160, buttonWidth, "SIMULATION  " + client.options.getSimulationDistance().getValue(), () -> {
                 int next = client.options.getSimulationDistance().getValue() - 1;
                 client.options.getSimulationDistance().setValue(next < 4 ? 8 : next);
                 saveOptions();
                 refresh();
             });
-
-            add(left, top + 176, buttonWidth, "BALANCED PROFILE", () -> {
+            add(right, top + 160, buttonWidth, "BALANCED PROFILE", () -> {
                 applyBalanced();
                 refresh();
             });
-            add(right, top + 176, buttonWidth, "MAX FPS PROFILE", () -> {
+
+            add(left, top + 200, panelWidth - 40, "MAX FPS PROFILE", () -> {
                 applyMaxFps();
                 refresh();
             });
-            add(x + 20, top + 222, panelWidth - 40, "CLOSE", this::close);
+            add(x + 20, top + 240, panelWidth - 40, "CLOSE", this::close);
         }
 
         private void initItemsTab(int x, int y, int panelWidth, int buttonWidth, int left, int right) {
-            int top = y + 112;
+            int top = y + 108;
+            BoostCoreItemSettings.Module[] modules = BoostCoreItemSettings.Module.values();
 
-            add(left, top, buttonWidth, moduleLabel(BoostCoreItemSettings.Module.PEARL, "PEARL"), () -> toggle(BoostCoreItemSettings.Module.PEARL));
-            add(right, top, buttonWidth, moduleLabel(BoostCoreItemSettings.Module.WINDCHARGE, "WINDCHARGE"), () -> toggle(BoostCoreItemSettings.Module.WINDCHARGE));
-            add(left, top + 42, buttonWidth, moduleLabel(BoostCoreItemSettings.Module.COBWEB, "COBWEB"), () -> toggle(BoostCoreItemSettings.Module.COBWEB));
-            add(right, top + 42, buttonWidth, moduleLabel(BoostCoreItemSettings.Module.EAT, "EAT / FOOD"), () -> toggle(BoostCoreItemSettings.Module.EAT));
-            add(left, top + 84, buttonWidth, moduleLabel(BoostCoreItemSettings.Module.GOLDEN_APPLE, "GOLDEN APPLE"), () -> toggle(BoostCoreItemSettings.Module.GOLDEN_APPLE));
-            add(right, top + 84, buttonWidth, "TOTEM POP  " + onOff(BoostCoreItemSettings.isTotemPopEnabled()),
-                    () -> {
+            for (int index = 0; index < modules.length; index++) {
+                BoostCoreItemSettings.Module module = modules[index];
+                int column = index % 2;
+                int row = index / 2;
+                int buttonX = column == 0 ? left : right;
+                int buttonY = top + row * 34;
+                add(buttonX, buttonY, buttonWidth,
+                        module.displayName() + "  " + onOff(BoostCoreItemSettings.isEnabled(module)),
+                        () -> toggle(module));
+            }
+
+            int settingsTop = top + 6 * 34 + 8;
+            add(left, settingsTop, buttonWidth,
+                    "TOTEM POP  " + onOff(BoostCoreItemSettings.isTotemPopEnabled()), () -> {
                         BoostCoreItemSettings.toggleTotemPop();
                         refresh();
                     });
-
-            add(left, top + 138, buttonWidth, "AMBIENT PARTICLES  -" +
-                    BoostCoreItemSettings.getAmbientReductionPercent() + "%", () -> {
-                BoostCoreItemSettings.cycleAmbientReductionPercent();
-                refresh();
-            });
-            add(right, top + 138, buttonWidth, "TOTEM PARTICLES  " +
-                    BoostCoreItemSettings.getTotemParticlePercent() + "%", () -> {
-                BoostCoreItemSettings.cycleTotemParticlePercent();
-                refresh();
-            });
-            add(left, top + 180, panelWidth - 40, "TOTEM PARTICLE SIZE  " +
-                    BoostCoreItemSettings.getTotemSizePercent() + "%", () -> {
-                BoostCoreItemSettings.cycleTotemSizePercent();
-                refresh();
-            });
-            add(x + 20, top + 222, panelWidth - 40, "CLOSE", this::close);
+            add(right, settingsTop, buttonWidth,
+                    "TOTEM PARTICLES  " + BoostCoreItemSettings.getTotemParticlePercent() + "%", () -> {
+                        BoostCoreItemSettings.cycleTotemParticlePercent();
+                        refresh();
+                    });
+            add(left, settingsTop + 36, panelWidth - 40,
+                    "TOTEM PARTICLE SIZE  " + BoostCoreItemSettings.getTotemSizePercent() + "%", () -> {
+                        BoostCoreItemSettings.cycleTotemSizePercent();
+                        refresh();
+                    });
+            add(x + 20, settingsTop + 72, panelWidth - 40, "CLOSE", this::close);
         }
 
         private void toggle(BoostCoreItemSettings.Module module) {
             BoostCoreItemSettings.setEnabled(module, !BoostCoreItemSettings.isEnabled(module));
             refresh();
-        }
-
-        private String moduleLabel(BoostCoreItemSettings.Module module, String name) {
-            return name + "  " + onOff(BoostCoreItemSettings.isEnabled(module));
         }
 
         private void add(int x, int y, int w, String label, Runnable action) {
@@ -253,7 +259,8 @@ public final class BoostCoreClient implements ClientModInitializer {
 
         private void cycleFpsLimit() {
             int current = client.options.getMaxFps().getValue();
-            int next = current < 100 ? 120 : current < 200 ? 240 : current < 260 ? 260 : 60;
+            int next = current < 100 ? 120 : current < 140 ? 165
+                    : current < 180 ? 240 : current < 260 ? 260 : 60;
             client.options.getMaxFps().setValue(next);
             saveOptions();
         }
@@ -264,8 +271,19 @@ public final class BoostCoreClient implements ClientModInitializer {
         }
 
         private static String particlesLabel() {
-            return MinecraftClient.getInstance().options.getParticles().getValue() == ParticlesMode.MINIMAL
-                    ? "MINIMAL" : "STANDARD";
+            return switch (MinecraftClient.getInstance().options.getParticles().getValue()) {
+                case ALL -> "ALL";
+                case DECREASED -> "DECREASED";
+                case MINIMAL -> "MINIMAL";
+            };
+        }
+
+        private static String cloudLabel() {
+            return switch (MinecraftClient.getInstance().options.getCloudRenderMode().getValue()) {
+                case OFF -> "OFF";
+                case FAST -> "FAST";
+                case FANCY -> "FANCY";
+            };
         }
 
         private static String onOff(boolean enabled) {
@@ -280,8 +298,8 @@ public final class BoostCoreClient implements ClientModInitializer {
         @Override
         public void render(DrawContext context, int mouseX, int mouseY, float delta) {
             renderBackground(context, mouseX, mouseY, delta);
-            int panelWidth = Math.min(540, width - 24);
-            int panelHeight = tab == Tab.ITEMS ? 490 : 390;
+            int panelWidth = Math.min(560, width - 24);
+            int panelHeight = tab == Tab.ITEMS ? 478 : 430;
             int x = (width - panelWidth) / 2;
             int y = Math.max(8, (height - panelHeight) / 2);
 
@@ -291,10 +309,10 @@ public final class BoostCoreClient implements ClientModInitializer {
             int pulse = (int) (190 + 40 * Math.sin(ticks * 0.08));
             context.fill(x, y, x + panelWidth, y + 3, (pulse << 24) | 0x0055B8FF);
 
-            context.drawText(textRenderer, Text.literal("BOOSTCORE"), x + 20, y + 20, 0xFFF0F5FC, false);
+            context.drawText(textRenderer, Text.literal("BOOSTCORE"), x + 20, y + 18, 0xFFF0F5FC, false);
             context.drawText(textRenderer,
-                    Text.literal(tab == Tab.FPS ? "FPS / VIDEO PERFORMANCE" : "ITEM VISUAL OPTIMIZERS"),
-                    x + 20, y + 40, 0xFF9BAAC0, false);
+                    Text.literal(tab == Tab.FPS ? "FPS / VIDEO PERFORMANCE" : "ALL 11 ITEM OPTIMIZERS"),
+                    x + 20, y + 37, 0xFF9BAAC0, false);
 
             if (tab == Tab.FPS) {
                 context.drawText(textRenderer,
@@ -302,10 +320,10 @@ public final class BoostCoreClient implements ClientModInitializer {
                                 String.format(Locale.ROOT, "%.1f", frameTimeMs) + " ms/frame"),
                         x + 20, y + 88, 0xFF77D7A5, false);
             } else {
-                context.drawText(textRenderer, Text.literal("Client-only particle and visual controls"),
-                        x + 20, y + 88, 0xFF77D7A5, false);
-                context.drawText(textRenderer, Text.literal("No faster item use, server timing or hit changes."),
-                        x + 20, y + panelHeight - 28, 0xFF9BAAC0, false);
+                context.drawText(textRenderer, Text.literal("Client-side visual / particle-load optimizations"),
+                        x + 20, y + 82, 0xFF77D7A5, false);
+                context.drawText(textRenderer, Text.literal("No attack automation, server timing changes or hit overrides."),
+                        x + 20, y + panelHeight - 16, 0xFF9BAAC0, false);
             }
             super.render(context, mouseX, mouseY, delta);
         }

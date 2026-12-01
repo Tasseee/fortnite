@@ -1,4 +1,4 @@
-# BoostCore 0.5.0
+# BoostCore 0.6.0
 
 A client-side Fabric mod for Minecraft 1.21.11.
 
@@ -6,26 +6,33 @@ A client-side Fabric mod for Minecraft 1.21.11.
 - `O` — open BoostCore
 - `F8` — toggle FPS HUD
 
-## FPS / video
-- FPS counter and frame time
-- FPS limit presets
-- Particles, clouds, ambient occlusion and entity-shadow toggles
+## FPS / video optimizer
+- FPS counter and frame time HUD
+- FPS cap cycle: 60 / 120 / 165 / 240 / Unlimited
+- Particles: All / Decreased / Minimal
+- Clouds: Off / Fast / Fancy
+- Ambient occlusion, entity shadows and vignette toggles
 - View and simulation distance controls
 - Balanced and Max-FPS presets
 
-## Item visual optimizers
-The **Item Visuals** tab contains independent switches for:
+## All 11 item optimizer modules
+Each module has its own persistent toggle:
+- Crystal
 - Pearl
 - Windcharge
 - Cobweb
-- Eating / food
+- Mace
+- Eat / Food
 - Golden Apple
-- Totem pop
+- Sword
+- Anchor
+- Totem
+- Spear
 
-When a corresponding utility item is held (or food is actively being eaten), enabled modules thin nearby non-critical client particles to reduce visual load. This is a local visual effect: it does not speed up item use, change server timing, alter hit registration, or bypass inventory rules.
+When an enabled item is held (or food is in use), the mod reduces nearby ambient client particles by its configured visual filter. This is a local rendering optimisation only. It does not shorten use durations, accelerate attacks, alter item switching, change server timing, change hit registration, or bypass inventory rules.
 
-### Totem pop customizer
-- Pop particles can be enabled or disabled.
+## Totem customizer
+- Totem pop visuals can be toggled.
 - Particle amount: 0–200%.
 - Particle size: 25–200%.
 
@@ -38,7 +45,7 @@ Requires Java 21.
 gradle build --no-daemon
 ```
 
-The remapped JAR is written to `build/libs/boostcore-0.5.0.jar`. GitHub Actions builds it automatically on pushes to `main`.
+The remapped JAR is written to `build/libs/boostcore-0.6.0.jar`. GitHub Actions builds it automatically on pushes to `main`.
 
 ## Scope
-BoostCore includes client-side visual and performance controls only. It does not automate combat, accelerate attacks or bypass server-side checks.
+BoostCore includes client-side visual and performance controls only.
